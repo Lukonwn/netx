@@ -214,6 +214,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/' || p === '/index.html' || p === '/landing' || p === '/landing/') {
       return serveFile(req, res, path.join(ROOT, 'index.html'), { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache' });
     }
+    if (p === '/pressel' || p === '/pressel/') {
+      return serveFile(req, res, path.join(ROOT, 'pressel.html'), { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache' });
+    }
     if (p === '/theme.php') return serveFile(req, res, path.join(ROOT, 'theme.php'), { 'Content-Type': TYPES['.css'], 'Cache-Control': 'no-cache' });
     const top = p.split('/')[1];
     if (PUBLIC_DIRS.includes(top)) {
