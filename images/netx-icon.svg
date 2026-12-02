@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">NETX NX monogram</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F8E3A2"/><stop offset=".3" stop-color="#C9A45C"/><stop offset=".62" stop-color="#9A702D"/><stop offset=".84" stop-color="#E7C879"/><stop offset="1" stop-color="#B88A3D"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="#090909"/>
+  <rect x="8" y="8" width="496" height="496" rx="98" fill="none" stroke="url(#gold)" stroke-width="5"/>
+  <g transform="translate(42 105) scale(.82)">
+    <path d="M20 350V38h76l190 211V38h78v312h-72L98 144v206H20Z" fill="url(#gold)"/>
+    <path d="M210 350 420 38h94L304 350h-94Z" fill="url(#gold)"/>
+    <path d="M210 38h94l210 312h-94L210 38Z" fill="url(#gold)"/>
+  </g>
+</svg>

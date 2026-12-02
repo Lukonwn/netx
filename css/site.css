@@ -253,7 +253,7 @@ button { cursor: pointer; }
   .logo-row.is-dragging, .poster-window.is-dragging { cursor: grabbing; user-select: none; }
 }
 
-/* V1.9 — editable PCDIGITAL theme. Layout and carousel logic are unchanged. */
+/* V1.9 — editable NETX theme. Layout and carousel logic are unchanged. */
 :root {
   --theme-brand: #00A555; --theme-brand-rgb: 0,165,85; --theme-brand-ink: #000;
   --theme-highlight: #00A555; --theme-highlight-rgb: 0,165,85; --theme-highlight-ink: #000;
@@ -272,7 +272,7 @@ button { cursor: pointer; }
   --theme-rubi: #FF7379; --theme-rubi-rgb: 255,115,121; --theme-rubi-ink: #000;
   --red: var(--theme-highlight); --green: var(--theme-icons); --gold: var(--theme-promo);
 }
-.brand-logo-full { width: 180px; max-width: min(180px, 52vw); height: 44px; object-fit: contain; object-position: left center; }
+.brand-logo-full { width: 180px; max-width: min(180px, 52vw); height: 56px; object-fit: contain; object-position: left center; }
 .brand-mark { width: 36px; height: 36px; object-fit: contain; flex: none; }
 .brand-word, .brand-word span { color: var(--theme-brand); }
 .brand-symbol { border-color: var(--theme-brand); color: var(--theme-brand); background: rgba(var(--theme-brand-rgb), .12); }
