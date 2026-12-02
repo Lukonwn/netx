@@ -16,6 +16,7 @@ const PASSWORD = process.env.ADMIN_PASSWORD || '';
 const MAX_BYTES = (Number(process.env.MAX_APK_MB) || 500) * 1024 * 1024;
 const STORAGE = process.env.STORAGE_DIR || (fs.existsSync('/data') ? '/data' : path.join(ROOT, 'uploads'));
 const APK = path.join(STORAGE, 'app.apk');
+const SETTINGS_FILE = path.join(STORAGE, 'settings.json');
 fs.mkdirSync(STORAGE, { recursive: true });
 
 // Chave da sessão derivada da senha: trocar a senha encerra todas as sessões.
@@ -28,6 +29,51 @@ const TYPES = {
   '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8',
 };
 const PUBLIC_DIRS = ['css', 'js', 'images'];
+
+
+// ---- Pixels (Facebook Ads / TikTok Ads) configurados no painel ----
+const DEFAULTS = { fbPixelId: '', fbCode: '', fbEvent: 'Lead', ttPixelId: '', ttCode: '', ttEvent: 'Download' };
+let settings = Object.assign({}, DEFAULTS);
+try { settings = Object.assign({}, DEFAULTS, JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))); } catch { /* sem configuração ainda */ }
+const RE_FB_ID = /^\d{5,20}$/, RE_TT_ID = /^[A-Za-z0-9]{8,30}$/, RE_EVENT = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+const FB_BASE = id => `<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${id}');fbq('track','PageView');</script>`;
+const TT_BASE = id => `<script>!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var a=document.createElement("script");a.type="text/javascript",a.async=!0,a.src=r+"?sdkid="+e+"&lib="+t;var s=document.getElementsByTagName("script")[0];s.parentNode.insertBefore(a,s)};ttq.load('${id}');ttq.page();}(window,document,'ttq');</script>`;
+function pixelHtml() {
+  const c = settings, out = [];
+  if (c.fbCode.trim()) out.push(c.fbCode); else if (RE_FB_ID.test(c.fbPixelId)) out.push(FB_BASE(c.fbPixelId));
+  if (c.ttCode.trim()) out.push(c.ttCode); else if (RE_TT_ID.test(c.ttPixelId)) out.push(TT_BASE(c.ttPixelId));
+  const fbEv = RE_EVENT.test(c.fbEvent) ? c.fbEvent : DEFAULTS.fbEvent;
+  const ttEv = RE_EVENT.test(c.ttEvent) ? c.ttEvent : DEFAULTS.ttEvent;
+  // Dispara o evento quando alguém clica em BAIXAR APLICATIVO.
+  out.push(`<script>document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('[data-download]');if(!a)return;try{if(window.fbq)fbq('track','${fbEv}')}catch(_){}try{if(window.ttq)ttq.track('${ttEv}')}catch(_){}},true);</script>`);
+  return out.join('\n');
+}
+function serveHtml(req, res, file) {
+  fs.readFile(file, 'utf8', (err, html) => {
+    if (err) return send(res, 404, 'Não encontrado');
+    const body = html.replace('<!--NETX_PIXELS-->', () => pixelHtml());
+    const buf = Buffer.from(body);
+    res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Content-Length': buf.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    res.end(req.method === 'HEAD' ? undefined : buf);
+  });
+}
+async function handleSettings(req, res) {
+  const plain = { 'Content-Type': 'text/plain; charset=utf-8' };
+  if (!validSession(req)) return send(res, 401, 'Sessão expirada. Entre de novo.', plain);
+  if (req.headers['x-requested-with'] !== 'netx-admin') return send(res, 400, 'Requisição inválida.', plain);
+  let d;
+  try { d = JSON.parse(await readBody(req, 60000)); } catch { return send(res, 400, 'Dados inválidos ou grandes demais.', plain); }
+  const t = k => (typeof d[k] === 'string' ? d[k].trim() : '');
+  const next = { fbPixelId: t('fbPixelId'), fbCode: t('fbCode'), fbEvent: t('fbEvent') || DEFAULTS.fbEvent, ttPixelId: t('ttPixelId'), ttCode: t('ttCode'), ttEvent: t('ttEvent') || DEFAULTS.ttEvent };
+  if (next.fbPixelId && !RE_FB_ID.test(next.fbPixelId)) return send(res, 400, 'ID do pixel do Facebook inválido: use só números.', plain);
+  if (next.ttPixelId && !RE_TT_ID.test(next.ttPixelId)) return send(res, 400, 'ID do pixel do TikTok inválido: use letras e números, sem espaços.', plain);
+  if (!RE_EVENT.test(next.fbEvent) || !RE_EVENT.test(next.ttEvent)) return send(res, 400, 'Nome de evento inválido: use letras, números e _.', plain);
+  if (next.fbCode.length > 20000 || next.ttCode.length > 20000) return send(res, 400, 'Código grande demais.', plain);
+  const tmp = SETTINGS_FILE + '.tmp';
+  try { fs.writeFileSync(tmp, JSON.stringify(next, null, 2)); fs.renameSync(tmp, SETTINGS_FILE); } catch { return send(res, 500, 'Não consegui salvar no servidor.', plain); }
+  settings = next;
+  send(res, 200, 'ok', plain);
+}
 
 const safeEqual = (a, b) => {
   const x = crypto.createHash('sha256').update(String(a)).digest();
@@ -76,13 +122,14 @@ const page = (title, body) => `<!doctype html><html lang="pt-BR"><head><meta cha
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>${esc(title)}</title><link rel="icon" href="/images/netx-icon.svg" type="image/svg+xml"><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1rem;background:#090909;color:#F5F5F5;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{width:100%;max-width:30rem;background:#18181b;border:1px solid #C9A45C;border-radius:16px;padding:1.5rem}
+main{width:100%;max-width:36rem;background:#18181b;border:1px solid #C9A45C;border-radius:16px;padding:1.5rem}
 img.logo{height:44px;margin-bottom:1rem}h1{font-size:1.3rem;margin:0 0 1rem}p{color:#aaaab1;margin:.4rem 0}
-label{display:block;margin:1rem 0 .4rem;font-weight:600}input[type=password],input[type=file]{width:100%;padding:.7rem;background:#090909;color:#F5F5F5;border:1px solid #2a2a2e;border-radius:10px}
+label{display:block;margin:1rem 0 .4rem;font-weight:600}input[type=password],input[type=file],input[type=text],textarea{width:100%;padding:.7rem;background:#090909;color:#F5F5F5;border:1px solid #2a2a2e;border-radius:10px}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;margin-top:1rem;padding:.8rem 1.2rem;background:#C9A45C;color:#090909;border:0;border-radius:999px;font-weight:800;font-size:1rem;cursor:pointer;text-decoration:none}
 button[disabled]{opacity:.6;cursor:wait}.btn.ghost{background:transparent;color:#C9A45C;border:1px solid #C9A45C}
 .box{background:#090909;border:1px solid #2a2a2e;border-radius:12px;padding:1rem;margin:1rem 0}.box b{color:#E7C879}
 .err{color:#ff7379}.ok{color:#E7C879}progress{width:100%;height:12px;margin-top:1rem;accent-color:#C9A45C}
+textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:7rem;resize:vertical}h2{font-size:1.1rem;margin:1.6rem 0 .2rem;color:#E7C879}hr{border:0;border-top:1px solid #2a2a2e;margin:1.4rem 0}small{color:#aaaab1;display:block;margin-top:.3rem}
 .row{display:flex;gap:.6rem;flex-wrap:wrap}form.inline{display:inline}
 </style></head><body><main><img class="logo" src="/images/netx-logo.svg" alt="NETX">${body}</main></body></html>`;
 
@@ -93,6 +140,15 @@ ${msg ? `<p class="err">${esc(msg)}</p>` : ''}<button type="submit"${PASSWORD ? 
 }
 
 function adminPage(msg) {
+  const PIXELFORM = `<hr><h2>Pixels de anúncios</h2><p>Disparados quando alguém clica em <b>BAIXAR APLICATIVO</b>. O pixel também registra a visita em todas as páginas.</p>
+<form id="px">
+<label for="fbPixelId">Facebook Ads · ID do pixel</label><input id="fbPixelId" type="text" inputmode="numeric" autocomplete="off" value="${esc(settings.fbPixelId)}" placeholder="Ex.: 123456789012345">
+<label for="fbEvent">Facebook · evento no botão</label><input id="fbEvent" type="text" autocomplete="off" value="${esc(settings.fbEvent)}"><small>Padrão: Lead. Outros: Contact, CompleteRegistration, Purchase…</small>
+<label for="fbCode">Facebook · código manual (opcional)</label><textarea id="fbCode" spellcheck="false" placeholder="Cole aqui o código completo do pixel, com as tags script">${esc(settings.fbCode)}</textarea><small>Se preencher, o código manual substitui o ID.</small>
+<label for="ttPixelId">TikTok Ads · ID do pixel</label><input id="ttPixelId" type="text" autocomplete="off" value="${esc(settings.ttPixelId)}" placeholder="Ex.: D1ABCDEFGHIJKLMNOP">
+<label for="ttEvent">TikTok · evento no botão</label><input id="ttEvent" type="text" autocomplete="off" value="${esc(settings.ttEvent)}"><small>Padrão: Download. Outros: ClickButton, CompleteRegistration…</small>
+<label for="ttCode">TikTok · código manual (opcional)</label><textarea id="ttCode" spellcheck="false" placeholder="Cole aqui o código completo do pixel, com as tags script">${esc(settings.ttCode)}</textarea><small>Se preencher, o código manual substitui o ID.</small>
+<p id="pxStatus" role="status"></p><div class="row"><button id="pxSave" type="submit">Salvar pixels</button></div></form>`;
   const st = apkInfo();
   const current = st
     ? `<div class="box">Aplicativo atual: <b>${fmtSize(st.size)}</b><p>Enviado em ${esc(st.mtime.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }))}</p><p><a href="/app.apk" download>Testar download</a></p></div>`
@@ -101,7 +157,7 @@ function adminPage(msg) {
 <form id="f"><label for="file">Enviar novo APK</label><input id="file" type="file" accept=".apk,application/vnd.android.package-archive" required>
 <p>Substitui o arquivo atual. Máximo ${Math.round(MAX_BYTES / 1048576)} MB.</p><progress id="bar" value="0" max="100" hidden></progress>
 <p id="status" role="status"></p><div class="row"><button id="send" type="submit">Enviar APK</button></div></form>
-<form class="inline" method="post" action="/admin/logout"><button class="btn ghost" type="submit">Sair</button></form>
+${PIXELFORM}<hr><form class="inline" method="post" action="/admin/logout"><button class="btn ghost" type="submit">Sair</button></form>
 <script>
 const f=document.getElementById('f'),bar=document.getElementById('bar'),st=document.getElementById('status'),btn=document.getElementById('send');
 f.addEventListener('submit',e=>{e.preventDefault();const file=document.getElementById('file').files[0];if(!file)return;
@@ -111,6 +167,13 @@ btn.disabled=true;bar.hidden=false;st.className='';st.textContent='Enviando…';
 x.upload.onprogress=ev=>{if(ev.lengthComputable){bar.value=ev.loaded*100/ev.total;st.textContent='Enviando… '+Math.round(bar.value)+'%'}};
 x.onload=()=>{if(x.status===200){location.href='/admin?ok=1'}else{btn.disabled=false;st.className='err';st.textContent=x.responseText||('Erro '+x.status)}};
 x.onerror=()=>{btn.disabled=false;st.className='err';st.textContent='Falha de conexão. Tente de novo.'};x.send(file)});
+const px=document.getElementById('px'),pxs=document.getElementById('pxStatus'),pxb=document.getElementById('pxSave');
+px.addEventListener('submit',e=>{e.preventDefault();const g=id=>document.getElementById(id).value;
+const body=JSON.stringify({fbPixelId:g('fbPixelId'),fbEvent:g('fbEvent'),fbCode:g('fbCode'),ttPixelId:g('ttPixelId'),ttEvent:g('ttEvent'),ttCode:g('ttCode')});
+pxb.disabled=true;pxs.className='';pxs.textContent='Salvando…';
+fetch('/admin/settings',{method:'POST',headers:{'X-Requested-With':'netx-admin','Content-Type':'application/json'},body}).then(r=>r.text().then(t=>{pxb.disabled=false;
+if(r.ok){pxs.className='ok';pxs.textContent='Pixels salvos. Já valem no site.'}else{pxs.className='err';pxs.textContent=t||('Erro '+r.status)}})).catch(()=>{pxb.disabled=false;pxs.className='err';pxs.textContent='Falha de conexão.'})});
+
 </script>`);
 }
 
@@ -200,6 +263,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 303, '', { Location: '/admin', 'Set-Cookie': cookie(req, '', 0) });
     }
     if (p === '/admin/upload' && req.method === 'POST') return handleUpload(req, res);
+    if (p === '/admin/settings' && req.method === 'POST') return handleSettings(req, res);
     if (!['GET', 'HEAD'].includes(req.method)) {
       if (p.startsWith('/landing/api/')) return send(res, 204, '');
       return send(res, 405, 'Método não permitido');
@@ -212,10 +276,10 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (p === '/' || p === '/index.html' || p === '/landing' || p === '/landing/') {
-      return serveFile(req, res, path.join(ROOT, 'index.html'), { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache' });
+      return serveHtml(req, res, path.join(ROOT, 'index.html'));
     }
     if (p === '/pressel' || p === '/pressel/') {
-      return serveFile(req, res, path.join(ROOT, 'pressel.html'), { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache' });
+      return serveHtml(req, res, path.join(ROOT, 'pressel.html'));
     }
     if (p === '/theme.php') return serveFile(req, res, path.join(ROOT, 'theme.php'), { 'Content-Type': TYPES['.css'], 'Cache-Control': 'no-cache' });
     const top = p.split('/')[1];
