@@ -17,6 +17,7 @@ const MAX_BYTES = (Number(process.env.MAX_APK_MB) || 500) * 1024 * 1024;
 const STORAGE = process.env.STORAGE_DIR || (fs.existsSync('/data') ? '/data' : path.join(ROOT, 'uploads'));
 const APK = path.join(STORAGE, 'app.apk');
 const SETTINGS_FILE = path.join(STORAGE, 'settings.json');
+const PUSHCUT_URL = process.env.PUSHCUT_URL || ''; // notificação enviada quando alguém clica em BAIXAR APLICATIVO
 fs.mkdirSync(STORAGE, { recursive: true });
 
 // Chave da sessão derivada da senha: trocar a senha encerra todas as sessões.
@@ -45,7 +46,7 @@ function pixelHtml() {
   const fbEv = RE_EVENT.test(c.fbEvent) ? c.fbEvent : DEFAULTS.fbEvent;
   const ttEv = RE_EVENT.test(c.ttEvent) ? c.ttEvent : DEFAULTS.ttEvent;
   // Dispara o evento quando alguém clica em BAIXAR APLICATIVO.
-  out.push(`<script>document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('[data-download]');if(!a)return;try{if(window.fbq)fbq('track','${fbEv}')}catch(_){}try{if(window.ttq)ttq.track('${ttEv}')}catch(_){}},true);</script>`);
+  out.push(`<script>document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('[data-download]');if(!a)return;try{navigator.sendBeacon('/api/download-click')}catch(_){}try{if(window.fbq)fbq('track','${fbEv}')}catch(_){}try{if(window.ttq)ttq.track('${ttEv}')}catch(_){}},true);</script>`);
   return out.join('\n');
 }
 function serveHtml(req, res, file) {
@@ -73,6 +74,26 @@ async function handleSettings(req, res) {
   try { fs.writeFileSync(tmp, JSON.stringify(next, null, 2)); fs.renameSync(tmp, SETTINGS_FILE); } catch { return send(res, 500, 'Não consegui salvar no servidor.', plain); }
   settings = next;
   send(res, 200, 'ok', plain);
+}
+
+// ---- Aviso no celular (Pushcut) a cada clique em BAIXAR APLICATIVO ----
+// O disparo sai do servidor para a chave do Pushcut não ficar exposta no site.
+const clickLog = new Map(); // ip -> último disparo
+let globalWindow = [];
+function handleDownloadClick(req, res) {
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin') return send(res, 403, '');
+  res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end();
+  if (!PUSHCUT_URL) return;
+  const ip = clientIp(req), now = Date.now();
+  if (now - (clickLog.get(ip) || 0) < 10000) return; // 1 aviso por visitante a cada 10 s
+  globalWindow = globalWindow.filter(t => now - t < 60000);
+  if (globalWindow.length >= 30) return; // teto de 30 avisos por minuto
+  clickLog.set(ip, now); globalWindow.push(now);
+  if (clickLog.size > 5000) for (const [k, t] of clickLog) if (now - t > 60000) clickLog.delete(k);
+  fetch(PUSHCUT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(8000) })
+    .then(r => { if (!r.ok) console.error('Pushcut respondeu', r.status); })
+    .catch(e => console.error('Pushcut falhou:', e.message));
 }
 
 const safeEqual = (a, b) => {
@@ -262,6 +283,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/admin/logout' && req.method === 'POST') {
       return send(res, 303, '', { Location: '/admin', 'Set-Cookie': cookie(req, '', 0) });
     }
+    if (p === '/api/download-click' && req.method === 'POST') return handleDownloadClick(req, res);
     if (p === '/admin/upload' && req.method === 'POST') return handleUpload(req, res);
     if (p === '/admin/settings' && req.method === 'POST') return handleSettings(req, res);
     if (!['GET', 'HEAD'].includes(req.method)) {
