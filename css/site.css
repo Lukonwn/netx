@@ -330,3 +330,10 @@ button { cursor: pointer; }
 .monthly .plan-tier-diamante { --tier-rgb: var(--theme-diamante-rgb); }
 .monthly .plan-tier-rubi { --tier-rgb: var(--theme-rubi-rgb); }
 .monthly .plan-tier-other { --tier: var(--theme-highlight); --tier-ink: var(--theme-highlight-ink); --tier-rgb: var(--theme-highlight-rgb); }
+
+/* Balão flutuante de suporte no WhatsApp. */
+.wa-float { position: fixed; right: max(.9rem, env(safe-area-inset-right)); bottom: calc(9.4rem + env(safe-area-inset-bottom)); z-index: 4; display: grid; place-content: center; width: 56px; height: 56px; border-radius: 50%; background: #25D366; color: #fff; box-shadow: 0 6px 20px #000a, 0 0 0 3px rgba(37,211,102,.25); text-decoration: none; transition: transform .15s ease; }
+.wa-float:hover, .wa-float:focus-visible { transform: scale(1.08); }
+.wa-float:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.wa-float svg { width: 30px; height: 30px; fill: currentColor; }
+@media (min-width: 768px) { .wa-float { bottom: 1.5rem; } }
