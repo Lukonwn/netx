@@ -1,0 +1,8 @@
+{
+  "name": "netx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Landing page NETX com painel admin para upload do APK",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
