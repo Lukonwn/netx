@@ -1,13 +1,13 @@
 :root {
   color-scheme: dark;
-  --bg: #080808;
+  --bg: #090909;
   --surface: #18181b;
   --line: #2a2a2e;
-  --text: #fff;
+  --text: #F5F5F5;
   --muted: #aaaab1;
   --red: #ed4448;
   --green: #27c465;
-  --gold: #ffd500;
+  --gold: #E7C879;
   font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -32,7 +32,7 @@ button { cursor: pointer; }
 .brand-word { font-size: 1.24rem; font-weight: 900; letter-spacing: -.06em; line-height: 1; overflow-wrap: anywhere; }
 .brand-word span { color: var(--red); }
 .brand-logo { max-width: min(103px, 38vw); height: 32px; object-fit: contain; object-position: left center; }
-.button { display: inline-flex; align-items: center; justify-content: center; gap: .44rem; background: #168443; color: #fff; border: 1px solid transparent; border-radius: 9999px; min-height: 48px; text-align: center; padding: .68rem .9rem; font-size: .92rem; font-weight: 850; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .44rem; background: #C9A45C; color: #fff; border: 1px solid transparent; border-radius: 9999px; min-height: 48px; text-align: center; padding: .68rem .9rem; font-size: .92rem; font-weight: 850; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
 .button svg { flex: none; }
 .button:hover { filter: brightness(1.09); }
 .button-outline { background: transparent; border-color: #328e56; color: #53dc88; }
@@ -156,7 +156,7 @@ button { cursor: pointer; }
 .payment-page .panel { padding: 1.5rem; border-radius: 16px; }
 .payment-page .button:not(.button-outline) { min-height: 56px; box-shadow: 0 8px 24px -6px #22c26370; }
 .payment-icon { margin: 0 auto .85rem; background: #272325; color: #eed258; display: grid; place-items: center; height: 48px; width: 48px; border-radius: 50%; }
-.payment-icon.confirmed { color: var(--green); background: #14261a; }
+.payment-icon.confirmed { color: var(--green); background: #1f1a0e; }
 .order-code { display: block; font-family: ui-monospace, monospace; font-size: 1rem; word-break: break-all; padding: .55rem; border: 1px solid var(--line); border-radius: 6px; }
 @media (min-width: 600px) {
   .plan-group.monthly, .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -209,7 +209,7 @@ button { cursor: pointer; }
 .comparison-old .compare-list strong { text-decoration: line-through; color: var(--muted); font-weight: 500; }
 .compare-total { display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; padding-top: .8rem; font-size: .93rem; }
 .compare-total strong { color: #ff4245; font-size: 1.03rem; }
-.comparison-new { border: 2px solid #e92730; background: radial-gradient(ellipse at 50% 100%,#12341e70,transparent 55%),#18181b; }
+.comparison-new { border: 2px solid #e92730; background: radial-gradient(ellipse at 50% 100%,#3a2c1270,transparent 55%),#18181b; }
 .comparison-new h3 { font-size: 1.3rem; font-weight: 900; margin: .35rem 0 .8rem; }
 .choice-label { font-size: .74rem; color: #ff4549; font-weight: 850; }
 .comparison-benefits { display: grid; gap: .48rem; font-size: .9rem; margin-bottom: 1rem; }
@@ -253,26 +253,26 @@ button { cursor: pointer; }
   .logo-row.is-dragging, .poster-window.is-dragging { cursor: grabbing; user-select: none; }
 }
 
-/* V1.9 — editable PCDIGITAL theme. Layout and carousel logic are unchanged. */
+/* V1.9 — editable NETX theme. Layout and carousel logic are unchanged. */
 :root {
-  --theme-brand: #00A555; --theme-brand-rgb: 0,165,85; --theme-brand-ink: #000;
-  --theme-highlight: #00A555; --theme-highlight-rgb: 0,165,85; --theme-highlight-ink: #000;
-  --theme-facts: #00A555; --theme-facts-rgb: 0,165,85; --theme-facts-ink: #000;
-  --theme-icons: #00A555; --theme-icons-rgb: 0,165,85; --theme-icons-ink: #000;
-  --theme-choice: #00A555; --theme-choice-rgb: 0,165,85; --theme-choice-ink: #000;
+  --theme-brand:#C9A45C;--theme-brand-rgb:201,164,92;--theme-brand-ink:#090909;
+  --theme-highlight:#E7C879;--theme-highlight-rgb:231,200,121;--theme-highlight-ink:#090909;
+  --theme-facts:#C9A45C;--theme-facts-rgb:201,164,92;--theme-facts-ink:#090909;
+  --theme-icons:#C9A45C;--theme-icons-rgb:201,164,92;--theme-icons-ink:#090909;
+  --theme-choice:#C9A45C;--theme-choice-rgb:201,164,92;--theme-choice-ink:#090909;
   --theme-comparison: #FF5258; --theme-comparison-rgb: 255,82,88; --theme-comparison-ink: #000;
-  --theme-border: #00A555; --theme-border-rgb: 0,165,85; --theme-border-ink: #000;
-  --theme-tab: #00A555; --theme-tab-rgb: 0,165,85; --theme-tab-ink: #000;
-  --theme-promo: #FFD500; --theme-promo-rgb: 255,213,0; --theme-promo-ink: #000;
-  --theme-button: #007B40; --theme-button-rgb: 0,123,64; --theme-button-ink: #fff;
-  --theme-price: #FFD500; --theme-price-rgb: 255,213,0; --theme-price-ink: #000;
+  --theme-border:#C9A45C;--theme-border-rgb:201,164,92;--theme-border-ink:#090909;
+  --theme-tab:#C9A45C;--theme-tab-rgb:201,164,92;--theme-tab-ink:#090909;
+  --theme-promo:#E7C879;--theme-promo-rgb:231,200,121;--theme-promo-ink:#090909;
+  --theme-button:#C9A45C;--theme-button-rgb:201,164,92;--theme-button-ink:#090909;
+  --theme-price:#E7C879;--theme-price-rgb:231,200,121;--theme-price-ink:#090909;
   --theme-prata: #C0CBD9; --theme-prata-rgb: 192,203,217; --theme-prata-ink: #000;
   --theme-ouro: #FBD64E; --theme-ouro-rgb: 251,214,78; --theme-ouro-ink: #000;
   --theme-diamante: #59D6DE; --theme-diamante-rgb: 89,214,222; --theme-diamante-ink: #000;
   --theme-rubi: #FF7379; --theme-rubi-rgb: 255,115,121; --theme-rubi-ink: #000;
   --red: var(--theme-highlight); --green: var(--theme-icons); --gold: var(--theme-promo);
 }
-.brand-logo-full { width: 180px; max-width: min(180px, 52vw); height: 44px; object-fit: contain; object-position: left center; }
+.brand-logo-full { width: 180px; max-width: min(180px, 52vw); height: 56px; object-fit: contain; object-position: left center; }
 .brand-mark { width: 36px; height: 36px; object-fit: contain; flex: none; }
 .brand-word, .brand-word span { color: var(--theme-brand); }
 .brand-symbol { border-color: var(--theme-brand); color: var(--theme-brand); background: rgba(var(--theme-brand-rgb), .12); }
@@ -294,8 +294,8 @@ button { cursor: pointer; }
 .hero-promo, .discount-sticker { box-shadow: 0 3px 18px rgba(var(--theme-promo-rgb), .24); }
 .top-promo { background: rgba(var(--theme-promo-rgb), .08); border-color: rgba(var(--theme-border-rgb), .5); }
 .top-promo, .top-promo strong, .sticky-promo, .section-promo, .comparison-badge, .comparison-new p b { color: var(--theme-promo); }
-.sticky-bar { background: linear-gradient(180deg,#0d100ef5,#080808); border-top-color: var(--theme-border); box-shadow: 0 -8px 30px rgba(var(--theme-promo-rgb), .12),0 -10px 22px #0008; }
-.sticky-content { background: linear-gradient(110deg,rgba(var(--theme-promo-rgb), .3) 15%,var(--theme-promo) 36%,#f4fff8 46%,var(--theme-promo) 56%,rgba(var(--theme-promo-rgb), .3) 75%); background-size: 260% 100%; box-shadow: 0 6px 24px rgba(var(--theme-promo-rgb), .22); }
+.sticky-bar { background: linear-gradient(180deg,#0d0c09f5,#080808); border-top-color: var(--theme-border); box-shadow: 0 -8px 30px rgba(var(--theme-promo-rgb), .12),0 -10px 22px #0008; }
+.sticky-content { background: linear-gradient(110deg,rgba(var(--theme-promo-rgb), .3) 15%,var(--theme-promo) 36%,#F8E3A2 46%,var(--theme-promo) 56%,rgba(var(--theme-promo-rgb), .3) 75%); background-size: 260% 100%; box-shadow: 0 6px 24px rgba(var(--theme-promo-rgb), .22); }
 .price, .comparison-price .price { color: var(--theme-price); }
 .plan { border-color: var(--theme-border); }
 .plan-featured { border-color: var(--theme-border); box-shadow: 0 0 28px rgba(var(--theme-border-rgb), .16); }
